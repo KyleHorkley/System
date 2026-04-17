@@ -366,3 +366,28 @@ _app_prefs() {
 			echo
 		done | $lastcmd
 }
+
+_vscode_compare_defaults() {
+	local file="$1"
+	local settings="/Users/kylehorkley/Library/Application Support/Code/User/settings.json"
+	[[ -n "$file" ]] || {
+		echo "No defaults file specified."
+		echo
+		return 1
+	}
+	[[ -f "$file" ]] || {
+		echo "File not found: \"$file\""
+		echo
+		return 1
+	}
+	jq -Ss '
+		def prune($keep):
+			if (. | type) == "object" and ($keep | type) == "object" then
+				with_entries(
+					.key as $key | select($keep | has($key)) | .value |= prune($keep[$key])
+				)
+			else .
+			end;
+		.[0] as $defaults | .[1] as $settings | $defaults | prune($settings)
+	' "$file" "$settings" 2>&1
+}
