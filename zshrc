@@ -54,7 +54,7 @@ _flac_info() {
 		flac -tw "$file"
 		metaflac --list "$file"
 		echo
-	done 2>&1 | perl -0pe '
+	done 2>&1 | perl -p0 -e '
 		s/\n?^flac\s+\d+\.\d+\.\d+[\s\S]+?\n\n//gm;
 		s/data:[\s\S]+?(?=\n^[\S\n])/data: [DATA]/gm;
 		s/LYRICS=[\s\S]+?(?=\n^[^\S\n])/LYRICS=[LYRICS]/gm;
@@ -139,7 +139,7 @@ _flac_edit() {
 		[[ ${#args[@]} -gt 0 ]] && {
 			metaflac "${args[@]}" -- "$file"
 			tags=$(
-				printf "%s" "${args[@]}" | perl -0pe '
+				printf "%s" "${args[@]}" | perl -p0 -e '
 					s/--remove-tag.+?--set-tag=//gm;
 					s/--set-tag=/, /gm;
 					s/=(.+?)(?=,|$)/: "${1}"/gm;
@@ -164,7 +164,7 @@ _flac_edit() {
 			find . -type f -iname "*.flac" -exec zsh -c '
 				metaflac "${@:2}" -- "$1"
 				tags=$(
-					printf "%s" "${@:2}" | perl -0pe "
+					printf "%s" "${@:2}" | perl -p0 -e "
 						s/--remove-tag.+?--set-tag=//gm;
 						s/--set-tag=/, /gm;
 						s/=(.+?)(?=,|\$)/: \"\${1}\"/gm;
@@ -390,4 +390,18 @@ _vscode_compare_defaults() {
 			end;
 		.[0] as $defaults | .[1] as $settings | $defaults | prune($settings)
 	' "$file" "$settings" 2>&1
+}
+
+_instagram_format() {
+	mv following.json following.txt
+	mv followers_1.json followers.txt
+	find . -type f -iname "*.txt" -exec zsh -c '
+		perl -p0i -e "
+			s/^(?:(?!\s*\"(?:title|value)\b\": \"[^\"]).*\n?|\s*\"(?:title|value)\b\": \"(.+)\",)/\${1}/gm;
+		" "$1"
+		sort -f -o "$1" "$1"
+		perl -p0i -e "
+			s/\n\z//gm;
+		" "$1"
+	' zsh {} \;
 }
