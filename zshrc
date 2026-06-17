@@ -5,27 +5,30 @@ _ls() {
 	ls "${args[@]}"
 }
 
-_composer_outdated() {
+_composer() {
+	local cmd
+	echo
+	[[ -n "$1" ]] || {
+		echo "No command specified."
+		echo
+		return 1
+	}
+	case "$1" in
+		outdated|update)
+			cmd="$1"
+			;;
+		*)
+			echo "Invalid command: $1"
+			echo
+			return 1
+			;;
+	esac
 	for dir in */; do
 		[[ -f "$dir/composer.json" ]] && {
 			echo "$dir"
 			(
 				cd "$dir"
-				composer outdated
-			)
-			echo
-			echo
-		}
-	done
-}
-
-_composer_update() {
-	for dir in */; do
-		[[ -f "$dir/composer.json" ]] && {
-			echo "$dir"
-			(
-				cd "$dir"
-				composer update
+				composer "$cmd"
 			)
 			echo
 			echo
