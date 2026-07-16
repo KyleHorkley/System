@@ -398,13 +398,18 @@ _vscode_compare_defaults() {
 _instagram_format() {
 	mv following.json following.txt
 	mv followers_1.json followers.txt
-	find . -type f -iname "*.txt" -exec zsh -c '
-		perl -p0i -e "
-			s/^(?:(?!\s*\"(?:title|value)\b\": \"[^\"]).*\n?|\s*\"(?:title|value)\b\": \"(.+)\",)/\${1}/gm;
-		" "$1"
-		sort -f -o "$1" "$1"
-		perl -p0i -e "
-			s/\n\z//gm;
-		" "$1"
-	' zsh {} \;
+	find . -type f \
+		\( \
+			-iname "following.txt" -o \
+			-iname "followers.txt" \
+		\) \
+		-exec zsh -c '
+			perl -p0i -e "
+				s/^(?:(?!\s*\"(?:title|value)\b\": \"[^\"]).*\n?|\s*\"(?:title|value)\b\": \"(.+)\",)/\${1}/gm;
+			" "$1"
+			sort -f -o "$1" "$1"
+			perl -p0i -e "
+				s/\n\z//gm;
+			" "$1"
+		' zsh {} \;
 }
