@@ -316,6 +316,54 @@ _flac_convert() {
 	fi
 }
 
+_vscode_open_all() {
+	find . -type d \
+		\( \
+			-iname "node_modules" -o \
+			-iname "vendor" \
+		\) \
+		-prune -o -type f \
+		\( \
+			-iname "*.cjs" -o \
+			-iname "*.conf" -o \
+			-iname "*.css" -o \
+			-iname "*.html" -o \
+			-iname "*.js" -o \
+			-iname "*.json" -o \
+			-iname "*.md" -o \
+			-iname "*.mjs" -o \
+			-iname "*.php" -o \
+			-iname "*.txt" -o \
+			-iname "*.xml" \
+		\) \
+		-exec open -a "Visual Studio Code" {} \;
+}
+
+_vscode_compare_defaults() {
+	local file="$1"
+	local settings="/Users/kylehorkley/Library/Application Support/Code/User/settings.json"
+	[[ -n "$file" ]] || {
+		echo "No defaults file specified."
+		echo
+		return 1
+	}
+	[[ -f "$file" ]] || {
+		echo "File not found: \"$file\""
+		echo
+		return 1
+	}
+	jq -Ss '
+		def prune($keep):
+			if (. | type) == "object" and ($keep | type) == "object" then
+				with_entries(
+					.key as $key | select($keep | has($key)) | .value |= prune($keep[$key])
+				)
+			else .
+			end;
+		.[0] as $defaults | .[1] as $settings | $defaults | prune($settings)
+	' "$file" "$settings" 2>&1
+}
+
 _system_prefs() {
 	local lastcmd="_prefs_clean"
 	[[ "$1" == "-noclean" ]] && lastcmd="cat"
@@ -368,31 +416,6 @@ _app_prefs() {
 			sudo plutil -p "$file"
 			echo
 		done | $lastcmd
-}
-
-_vscode_compare_defaults() {
-	local file="$1"
-	local settings="/Users/kylehorkley/Library/Application Support/Code/User/settings.json"
-	[[ -n "$file" ]] || {
-		echo "No defaults file specified."
-		echo
-		return 1
-	}
-	[[ -f "$file" ]] || {
-		echo "File not found: \"$file\""
-		echo
-		return 1
-	}
-	jq -Ss '
-		def prune($keep):
-			if (. | type) == "object" and ($keep | type) == "object" then
-				with_entries(
-					.key as $key | select($keep | has($key)) | .value |= prune($keep[$key])
-				)
-			else .
-			end;
-		.[0] as $defaults | .[1] as $settings | $defaults | prune($settings)
-	' "$file" "$settings" 2>&1
 }
 
 _instagram_format() {
