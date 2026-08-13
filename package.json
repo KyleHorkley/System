@@ -1,0 +1,17 @@
+{
+	"dependencies": {
+		"@eslint/css": "latest",
+		"@eslint/js": "latest",
+		"@eslint/json": "latest",
+		"@eslint/markdown": "latest",
+		"@html-eslint/eslint-plugin": "latest",
+		"@html-eslint/parser": "latest",
+		"@stylistic/eslint-plugin": "latest",
+		"eslint": "latest",
+		"eslint-plugin-html": "latest",
+		"eslint-plugin-unicorn": "latest",
+		"htmlhint": "latest",
+		"stylelint": "latest",
+		"stylelint-config-standard": "latest"
+	}
+}
