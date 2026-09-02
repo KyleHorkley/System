@@ -172,15 +172,7 @@ export default defineConfig([
 				}
 			],
 			"@stylistic/quote-props": ["error", "consistent-as-needed"],
-			"@stylistic/space-before-function-paren": [
-				"error",
-				{
-					anonymous: "always",
-					asyncArrow: "always",
-					catch: "always",
-					named: "never"
-				}
-			],
+			"@stylistic/space-before-function-paren": ["error", { named: "never" }],
 			"@stylistic/spaced-comment": "off",
 			"@stylistic/wrap-iife": ["error", "inside", { functionPrototypeMethods: true }],
 
@@ -207,7 +199,6 @@ export default defineConfig([
 			"unicorn/no-keyword-prefix": "off",
 			"unicorn/no-null": "off",
 			"unicorn/no-top-level-assignment-in-function": "off",
-			"unicorn/no-typeof-undefined": "off",
 			"unicorn/no-unreadable-for-of-expression": "off",
 			"unicorn/no-unsafe-dom-html": "off",
 			"unicorn/numeric-separators-style": "off",
@@ -390,7 +381,7 @@ export default defineConfig([
 		language: "css/css",
 		rules: {
 			"css/no-important": "off",
-			"css/no-invalid-properties": "off",
+			"css/no-invalid-properties": ["error", { allowUnknownVariables: true }],
 			"css/use-baseline": [
 				"error",
 				{

@@ -293,9 +293,15 @@ _flac_convert() {
 				echo
 				return 1
 			}
-			ffmpeg -i "$file" -hide_banner "${args[@]}" "$output"
-			echo "Converted \"$file\" to $format as \"$output\""
-			echo
+			if ffmpeg -i "$file" -hide_banner "${args[@]}" "$output"; then
+				echo "Converted \"$file\" to $format as \"$output\""
+				echo
+			else
+				rm -f "$output"
+				echo "Failed to convert file: \"$file\""
+				echo
+				return 1
+			fi
 		else
 			find . -type f -iname "*.flac" -exec zsh -c '
 				output="$3$(basename "${1%.*}").${2[1,3]}"
@@ -303,9 +309,14 @@ _flac_convert() {
 					echo "Output file \"$output\" already exists. Skipped conversion."
 					echo
 				else
-					ffmpeg -i "$1" -hide_banner "${@:4}" "$output"
-					echo "Converted \"$1\" to $2 as \"$output\""
-					echo
+					if ffmpeg -i "$1" -hide_banner "${@:4}" "$output"; then
+						echo "Converted \"$1\" to $2 as \"$output\""
+						echo
+					else
+						rm -f "$output"
+						echo "Failed to convert file: \"$1\""
+						echo
+					fi
 				fi
 			' zsh {} "$format" "$outputdir" "${args[@]}" \;
 		fi
