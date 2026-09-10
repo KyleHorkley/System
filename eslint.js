@@ -57,7 +57,7 @@ export default defineConfig([
 			"max-params": "off",
 			"max-statements": "off",
 			"no-implicit-globals": ["error", { lexicalBindings: true }],
-			"no-inline-comments": ["error", { ignorePattern: "^ html $" }],
+			"no-inline-comments": ["error", { ignorePattern: "^(?: html | ?eslint-(?:enable|disable) .+ ?)$" }],
 			"no-loop-func": "off",
 			"no-magic-numbers": "off",
 			"no-plusplus": "off",
@@ -173,7 +173,7 @@ export default defineConfig([
 			],
 			"@stylistic/quote-props": ["error", "consistent-as-needed"],
 			"@stylistic/space-before-function-paren": ["error", { named: "never" }],
-			"@stylistic/spaced-comment": "off",
+			"@stylistic/spaced-comment": ["error", "always", { block: { balanced: true } }],
 			"@stylistic/wrap-iife": ["error", "inside", { functionPrototypeMethods: true }],
 
 			/* General - JavaScript (Unicorn) */
@@ -193,6 +193,7 @@ export default defineConfig([
 			"unicorn/logical-assignment-operators": ["error", "always", { enforceForIfStatements: true }],
 			"unicorn/name-replacements": "off",
 			"unicorn/no-array-callback-reference": "off",
+			"unicorn/no-array-reverse": "off",
 			"unicorn/no-break-in-nested-loop": "off",
 			"unicorn/no-global-object-property-assignment": "off",
 			"unicorn/no-invalid-argument-count": "off",
@@ -219,6 +220,7 @@ export default defineConfig([
 			"unicorn/prefer-query-selector": "off",
 			"unicorn/prefer-scoped-selector": "off",
 			"unicorn/prefer-set-has": "off",
+			"unicorn/prefer-single-call": ["error", { ignore: ["window.dataLayer.push"] }],
 			"unicorn/prefer-temporal": "off",
 			"unicorn/prefer-top-level-await": "off",
 			"unicorn/require-css-escape": "off",
@@ -235,7 +237,7 @@ export default defineConfig([
 						{
 							tagPattern: "^link$",
 							attrKeyPattern: "^rel$",
-							attrValuePattern: "^stylesheet$"
+							attrValuePattern: "^(?:stylesheet|preconnect)$"
 						},
 						{ tagPattern: "^script$" }
 					]
@@ -261,6 +263,17 @@ export default defineConfig([
 			"html/require-content": "off",
 			"html/require-explicit-size": "off",
 			"html/require-input-label": "off",
+			"html/require-open-graph-protocol": [
+				"error",
+				[
+					"og:title",
+					"og:site_name",
+					"og:url",
+					"og:description",
+					"og:image",
+					"og:type"
+				]
+			],
 			"html/sort-attrs": [
 				"error",
 				{
@@ -272,7 +285,7 @@ export default defineConfig([
 						"property",
 						"content",
 						"rel",
-						{ pattern: "^(?:data-)?href$" },
+						"href",
 						"target",
 						{ pattern: "^(?:data-)?src$" },
 						"id",
@@ -348,7 +361,6 @@ export default defineConfig([
 		rules: {
 			/* HTML - JavaScript */
 			"func-names": "off",
-			"no-inline-comments": "off",
 			"no-param-reassign": "off",
 			"no-undef": "off",
 			"no-var": "off",
@@ -356,6 +368,7 @@ export default defineConfig([
 
 			/* HTML - JavaScript (Stylistic) */
 			"@stylistic/eol-last": "off",
+			"@stylistic/spaced-comment": "off",
 
 			/* HTML - JavaScript (Unicorn) */
 			"unicorn/prefer-add-event-listener": "off",
@@ -381,7 +394,8 @@ export default defineConfig([
 		language: "css/css",
 		rules: {
 			"css/no-important": "off",
-			"css/no-invalid-properties": ["error", { allowUnknownVariables: true }],
+			"css/no-invalid-properties": "off",
+			"css/selector-complexity": ["error", { maxIds: 0 }],
 			"css/use-baseline": [
 				"error",
 				{
@@ -414,29 +428,36 @@ export default defineConfig([
 		language: "json/jsonc"
 	},
 
-	/* Template */
+	/* Template (JavaScript) */
 	{
 		files: ["_template/**/*.js"],
 		rules: {
-			/* Template - JavaScript */
+			/* Template (JavaScript) - JavaScript */
 			"no-unused-vars": "off",
 
-			/* Template - JavaScript (Unicorn) */
+			/* Template (JavaScript) - JavaScript (Unicorn) */
 			"unicorn/consistent-function-scoping": "off"
 		}
 	},
 
-	/* Emails - JavaScript */
+	/* Template (HTML) */
+	{
+		files: ["_template/**/*.html"],
+		rules: { "no-inline-comments": ["error", { ignorePattern: "^[()]$" }] }
+	},
+
+	/* Emails (JavaScript) */
 	{
 		files: ["emails/**/*.js"],
 		rules: {
+			/* Emails (JavaScript) - JavaScript */
 			"no-alert": "off",
 			"no-unused-vars": "off",
 
-			/* Emails - JavaScript - JavaScript (Unicorn) */
+			/* Emails (JavaScript) - JavaScript (Unicorn) */
 			"unicorn/template-indent": "off",
 
-			/* Emails - JavaScript - HTML */
+			/* Emails (JavaScript) - HTML */
 			"html/indent": "off",
 			"html/no-multiple-empty-lines": ["error", { max: 1 }],
 			"html/no-obsolete-attrs": "off",
@@ -445,7 +466,7 @@ export default defineConfig([
 		}
 	},
 
-	/* Emails - HTML */
+	/* Emails (HTML) */
 	{
 		files: ["emails/**/*.html"],
 		rules: {

@@ -22,9 +22,11 @@ export default {
 		"rule-empty-line-before": ["always", { except: ["first-nested"] }],
 		"selector-class-pattern": null,
 		"selector-id-pattern": null,
+		"selector-max-id": 0,
 		"selector-no-deprecated": true,
 		"selector-no-invalid": true,
-		"selector-not-notation": null,
+		"selector-no-unmatchable": true,
+		"selector-not-notation": "simple",
 		"unit-no-unknown": true
 	},
 	overrides: [
