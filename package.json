@@ -1,4 +1,5 @@
 {
+	"type": "module",
 	"dependencies": {
 		"@eslint/css": "latest",
 		"@eslint/js": "latest",
