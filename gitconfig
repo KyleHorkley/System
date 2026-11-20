@@ -1,0 +1,5 @@
+[user]
+	name = Kyle Horkley
+	email = kylehorkley@gmail.com
+[core]
+	excludesfile = ~/.gitignore_global

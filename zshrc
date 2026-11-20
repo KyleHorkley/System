@@ -1,449 +1,933 @@
+source "/Users/kylehorkley/Library/CloudStorage/Dropbox/Home/zshrc_private"
+
+export PAGER=cat
+export BAT_PAGING=never
+export DELTA_PAGER=cat
+export GIT_PAGER=cat
+export MANPAGER=cat
+
+alias sudo="sudo "
 alias grep="grep --color=auto"
 
-_ls() {
-	local -a args=(-AeFhilO@ "$@")
-	ls "${args[@]}"
-}
+_color() {
+	local color="$1"
 
-_composer() {
-	local cmd
-	echo
-	[[ -n "$1" ]] || {
-		echo "No command specified."
+	[[ -z "$color" ]] && {
 		echo
+		_error "No color specified for $(_color M "_color") function."
+		echo
+
 		return 1
 	}
-	case "$1" in
-		outdated|update)
-			cmd="$1"
+
+	local text="$2"
+
+	[[ -z "$text" ]] && {
+		echo
+		_error "No text specified for $(_color M "_color") function."
+		echo
+
+		return 1
+	}
+
+	case "$color" in
+		R)
+			color="31"
 			;;
+
+		Y)
+			color="33"
+			;;
+
+		G)
+			color="32"
+			;;
+
+		C)
+			color="36"
+			;;
+
+		B)
+			color="34"
+			;;
+
+		M)
+			color="35"
+			;;
+
 		*)
-			echo "Invalid command: $1"
 			echo
+			_error "Invalid color: $(_color M "$color")"
+			echo
+
 			return 1
 			;;
 	esac
-	for dir in */; do
-		[[ -f "$dir/composer.json" ]] && {
-			echo "$dir"
-			(
-				cd "$dir"
-				composer "$cmd"
-			)
+
+	printf "\e[%sm%s\e[0m" "$color" "$text"
+}
+
+_error() {
+	local message="$1"
+
+	[[ -z "$message" ]] && {
+		echo
+		_error "No message specified for $(_color M "_error") function."
+		echo
+
+		return 1
+	}
+
+	print -r -- "$(_color R "[${2:-ERROR}]") $message"
+}
+
+_warning() {
+	local message="$1"
+
+	[[ -z "$message" ]] && {
+		echo
+		_error "No message specified for $(_color M "_warning") function."
+		echo
+
+		return 1
+	}
+
+	print -r -- "$(_color Y "[${2:-WARNING}]") $message"
+}
+
+_success() {
+	local message="$1"
+
+	[[ -z "$message" ]] && {
+		echo
+		_error "No message specified for $(_color M "_success") function."
+		echo
+
+		return 1
+	}
+
+	print -r -- "$(_color G "[${2:-SUCCESS}]") $message"
+}
+
+_heading() {
+	local heading="$1"
+
+	[[ -z "$heading" ]] && {
+		echo
+		_error "No heading specified for $(_color M "_heading") function."
+		echo
+
+		return 1
+	}
+
+	print -r -- "$(_color C "===== $heading =====")"
+}
+
+_ls() {
+	echo
+
+	local output
+
+	output=$(ls -AeFhilO@ "$@" 2>&1) || {
+		echo
+		print -r -- "${output:-(No error output from command(s): $(_color M "ls"))}"
+		echo
+		_error "Failed to list files."
+		echo
+		echo
+
+		return 1
+	}
+
+	[[ -z "$output" ]] && {
+		echo "No files found."
+		echo
+
+		return 1
+	}
+
+	print -r -- "$output"
+	echo
+}
+
+_op() {
+	echo
+
+	local file="$1"
+
+	[[ -z "$file" ]] && {
+		_error "No file specified."
+		echo
+
+		return 1
+	}
+
+	local output
+
+	output=$(stat -f "$(_color B "[Owner/group]") %Su : %Sg\n$(_color B "[Permissions]") %OMp%03OLp\n$(_color B "[Type]") %HT" -- "$file" 2>&1) || {
+		echo
+		print -r -- "${output:-(No error output from command(s): $(_color M "stat"))}"
+		echo
+		_error "Failed to retrieve information for file: $(_color M "$file")"
+		echo
+		echo
+
+		return 1
+	}
+
+	output="${output/ 0/ }"
+	print -r -- "$output"
+	echo
+}
+
+_composer() {
+	echo
+
+	local cmd="$1"
+
+	[[ -z "$cmd" ]] && {
+		_error "No command specified."
+		echo
+
+		return 1
+	}
+
+	case "$cmd" in
+		outdated|update)
+			local dir
+			local -a dirs
+
+			for dir in */(N); do
+				[[ -f "${dir}composer.json" ]] && dirs+=("$dir")
+			done
+
+			(( $#dirs )) || {
+				_error "No directories containing $(_color M "composer.json") found."
+				echo
+
+				return 1
+			}
+
+			local output
+
+			for dir in "${dirs[@]}"; do
+				echo
+				_heading "$dir"
+				echo
+
+				output=$({ cd -- "$dir" && composer "$cmd" } 2>&1) || {
+					print -r -- "${${output#$'\n'}:-(No error output from command(s): $(_color M "composer $cmd"))}"
+					echo
+					_error "Failed to run $(_color M "composer $cmd") in directory: $(_color M "$dir")"
+					echo
+					echo
+
+					return 1
+				}
+
+				print -r -- "${output#$'\n'}"
+				echo
+			done
+			;;
+
+		help)
+			echo "Usage: $(_color M "_composer") {$(_color M "outdated")|$(_color M "update")}"
+			;;
+
+		*)
+			_error "Invalid command: $(_color M "$cmd")"
 			echo
-			echo
-		}
-	done
+
+			return 1
+			;;
+	esac
+
+	echo
 }
 
 _audio_info() {
-	find . -type f \
-		\( \
-			-iname "*.flac" -o \
-			-iname "*.mp3" -o \
-			-iname "*.m4a" -o \
-			-iname "*.wav" \
-		\) \
-		-exec zsh -c '
-			echo "===== $1 ====="
-			ffprobe -hide_banner -show_format -show_programs -show_streams -of json "$1" | jq -S .
-			echo
-		' zsh {} \; 2>&1
-}
+	setopt local_options no_case_glob pipe_fail
 
-_flac_info() {
-	for file in **/*.flac; do
-		echo "===== $file ====="
-		flac -tw "$file"
-		metaflac --list "$file"
-		echo
-	done 2>&1 | perl -p0 -e '
-		s/\n?^flac\s+\d+\.\d+\.\d+[\s\S]+?\n\n//gm;
-		s/data:[\s\S]+?(?=\n^[\S\n])/data: [DATA]/gm;
-		s/LYRICS=[\s\S]+?(?=\n^[^\S\n])/LYRICS=[LYRICS]/gm;
-	'
-}
-
-_flac_edit() {
-	local -a args
-	local tags
-	local cover
-	local file
 	echo
-	while (( $# )); do
-		case "$1" in
-			-title)
-				args+=(
-					--remove-tag=TITLE
-					--set-tag="TITLE=$2"
-				)
-				;;
-			-artist)
-				args+=(
-					--remove-tag=ARTIST
-					--remove-tag=ALBUMARTIST
-					--set-tag="ARTIST=$2"
-					--set-tag="ALBUMARTIST=$2"
-				)
-				;;
-			-album)
-				args+=(
-					--remove-tag=ALBUM
-					--set-tag="ALBUM=$2"
-				)
-				;;
-			-date)
-				args+=(
-					--remove-tag=DATE
-					--set-tag="DATE=$2"
-				)
-				;;
-			-trackno)
-				args+=(
-					--remove-tag=TRACKNUMBER
-					--set-tag="TRACKNUMBER=$2"
-				)
-				;;
-			-cover)
-				cover="$2"
-				;;
-			-f)
-				file="$2"
-				;;
-			*)
-				echo "Invalid option: $1"
-				echo
-				return 1
-				;;
-		esac
-		[[ -n "$2" ]] || {
-			echo "Option $1 requires an argument."
-			echo
-			return 1
-		}
-		[[ "$2" == -* ]] && {
-			echo "Option $1 requires an argument but got another option: $2"
-			echo
-			return 1
-		}
-		shift 2
-	done
-	[[ -z "$file" || -f "$file" ]] || {
-		echo "File not found: \"$file\""
-		echo
-		return 1
-	}
-	[[ -z "$cover" || -f "$cover" ]] || {
-		echo "Cover file not found: \"$cover\""
-		echo
-		return 1
-	}
-	if [[ ( ${#args[@]} -gt 0 || -n "$cover" ) && -n "$file" ]]; then
-		[[ ${#args[@]} -gt 0 ]] && {
-			metaflac "${args[@]}" -- "$file"
-			tags=$(
-				printf "%s" "${args[@]}" | perl -p0 -e '
-					s/--remove-tag.+?--set-tag=//gm;
-					s/--set-tag=/, /gm;
-					s/=(.+?)(?=,|$)/: "${1}"/gm;
-				'
-			)
-			echo "Updated tags [$tags] for \"$file\""
-			echo
-		}
-		[[ -n "$cover" ]] && {
-			metaflac --remove --block-type=PICTURE -- "$file"
-			echo "Removed existing cover from \"$file\" (if any)."
-			echo
-			metaflac --import-picture-from="$cover" -- "$file"
-			echo "Added cover \"$cover\" to \"$file\""
-			echo
-		}
-		metaflac --remove --block-type=PADDING --dont-use-padding -- "$file"
-		echo "Removed padding from \"$file\" (if any)."
-		echo
-	elif [[ ${#args[@]} -gt 0 || -n "$cover" ]]; then
-		[[ ${#args[@]} -gt 0 ]] && {
-			find . -type f -iname "*.flac" -exec zsh -c '
-				metaflac "${@:2}" -- "$1"
-				tags=$(
-					printf "%s" "${@:2}" | perl -p0 -e "
-						s/--remove-tag.+?--set-tag=//gm;
-						s/--set-tag=/, /gm;
-						s/=(.+?)(?=,|\$)/: \"\${1}\"/gm;
-					"
-				)
-				echo "Updated tags [$tags] for \"$1\""
-				echo
-			' zsh {} "${args[@]}" \;
-		}
-		[[ -n "$cover" ]] && {
-			find . -type f -iname "*.flac" -exec zsh -c '
-				metaflac --remove --block-type=PICTURE -- "$1"
-				echo "Removed existing cover from \"$1\" (if any)."
-				echo
-			' zsh {} \;
-			find . -type f -iname "*.flac" -exec zsh -c '
-				metaflac --import-picture-from="$2" -- "$1"
-				echo "Added cover \"$2\" to \"$1\""
-				echo
-			' zsh {} "$cover" \;
-		}
-		find . -type f -iname "*.flac" -exec zsh -c '
-			metaflac --remove --block-type=PADDING --dont-use-padding -- "$1"
-			echo "Removed padding from \"$1\" (if any)."
-			echo
-		' zsh {} \;
-	elif [[ ${#args[@]} -eq 0 && -z "$cover" ]]; then
-		echo "No changes requested."
-		echo
-		return 1
-	else
-		echo "Something went wrong. No changes made."
-		echo
-		return 1
-	fi
-}
 
-_flac_convert() {
-	local format
-	local -a args
-	local outputdir
-	local output
-	local file
-	echo
-	while (( $# )); do
-		case "$1" in
-			mp3|m4a|wav16|wav24)
-				format="$1"
-				shift
-				;;
-			-outputdir)
-				outputdir="${2%/}/"
-				shift 2
-				;;
-			-f)
-				file="$2"
-				shift 2
-				;;
-			-*)
-				echo "Invalid option: $1"
-				echo
-				return 1
-				;;
-			*)
-				echo "Invalid format: $1"
-				echo
-				return 1
-				;;
-		esac
-	done
-	if [[ -n "$format" ]]; then
-		[[ -z "$outputdir" || -d "$outputdir" ]] || {
-			echo "Directory not found: \"$outputdir\""
-			echo
-			return 1
-		}
-		case "$format" in
-			mp3)
-				args=(
-					-c:a libmp3lame
-					-c:v copy
-					-b:a 320k
-					-map "0:v?"
-				)
-				;;
-			m4a)
-				args=(
-					-c:a aac_at
-					-c:v copy
-					-b:a 320k
-					-map "0:v?"
-				)
-				;;
-			wav16)
-				args=(
-					-c:a pcm_s16le
-				)
-				;;
-			wav24)
-				args=(
-					-c:a pcm_s24le
-				)
-				;;
-		esac
-		args+=(
-			-map 0:a
-			-map_metadata 0
-		)
-		if [[ -n "$file" ]]; then
-			[[ -f "$file" ]] || {
-				echo "File not found: \"$file\""
-				echo
-				return 1
-			}
-			[[ "$file" == *.flac ]] || {
-				echo "File is not in FLAC format: \"$file\""
-				echo
-				return 1
-			}
-			output="$outputdir$(basename "${file%.*}").${format[1,3]}"
-			[[ -f "$output" ]] && {
-				echo "Output file \"$output\" already exists. Skipped conversion."
-				echo
-				return 1
-			}
-			if ffmpeg -i "$file" -hide_banner "${args[@]}" "$output"; then
-				echo "Converted \"$file\" to $format as \"$output\""
-				echo
-			else
-				rm -f "$output"
-				echo "Failed to convert file: \"$file\""
-				echo
-				return 1
-			fi
-		else
-			find . -type f -iname "*.flac" -exec zsh -c '
-				output="$3$(basename "${1%.*}").${2[1,3]}"
-				if [[ -f "$output" ]]; then
-					echo "Output file \"$output\" already exists. Skipped conversion."
+	local option="$1"
+	local -a files
+
+	if [[ -n "$option" ]]; then
+		case "$option" in
+			-file)
+				local file="$2"
+
+				[[ -z "$file" ]] && {
+					_error "No file specified for $(_color M "-file") option."
 					echo
-				else
-					if ffmpeg -i "$1" -hide_banner "${@:4}" "$output"; then
-						echo "Converted \"$1\" to $2 as \"$output\""
-						echo
-					else
-						rm -f "$output"
-						echo "Failed to convert file: \"$1\""
-						echo
-					fi
-				fi
-			' zsh {} "$format" "$outputdir" "${args[@]}" \;
-		fi
+
+					return 1
+				}
+
+				[[ -f "$file" ]] || {
+					_error "File not found: $(_color M "$file")"
+					echo
+
+					return 1
+				}
+
+				files=("$file")
+				;;
+
+			help)
+				echo "Usage: $(_color M "_audio_info") [$(_color M "-file") <$(_color B "file")>]"
+				echo
+
+				return 0
+				;;
+
+			*)
+				_error "Invalid option: $(_color M "$option")"
+				echo
+
+				return 1
+				;;
+		esac
 	else
-		echo "No format specified. No changes made."
-		echo
-		return 1
+		files=(**/*.(flac|mp3|m4a|wav)(.N))
+
+		(( $#files )) || {
+			_error "No audio files found."
+			echo
+
+			return 1
+		}
 	fi
+
+	local current_file
+	local output
+	local error_count
+
+	for current_file in "${files[@]}"; do
+		echo
+		_heading "$current_file"
+		echo
+
+		output=$({ ffprobe -hide_banner -show_format -show_programs -show_streams -of json -- "$current_file" | jq -S . } 2>&1) || {
+			print -r -- "${output:-(No error output from command(s): $(_color M "ffprobe | jq"))}"
+			echo
+			_error "Failed to retrieve audio information for file: $(_color M "$current_file")"
+			echo
+			(( error_count++ ))
+
+			continue
+		}
+
+		print -r -- "$output"
+		echo
+	done
+
+	echo
+
+	return $(( error_count > 0 ))
+}
+
+_flac() {
+	setopt local_options no_case_glob pipe_fail
+
+	echo
+
+	local cmd="$1"
+
+	[[ -z "$cmd" ]] && {
+		_error "No command specified."
+		echo
+
+		return 1
+	}
+
+	[[ "$cmd" != (info|edit|convert|help) ]] && {
+		_error "Invalid command: $(_color M "$cmd")"
+		echo
+
+		return 1
+	}
+
+	[[ "$cmd" == "help" ]] && {
+		cat <<-HELP
+			Usage: $(_color M "_flac") {$(_color M "info")|$(_color M "edit")|$(_color M "convert")} [$(_color B "options")]
+			    [$(_color B "options")]: [$(_color M "-file") <$(_color B "file")>]
+			        $(_color M "edit:") <$(_color B "edit_option")> [$(_color B "edit_option")...]
+			            $(_color B "edit_option:") {{$(_color M "-title")|$(_color M "-artist")|$(_color M "-album")|$(_color M "-date")|$(_color M "-trackno")} <$(_color B "value")> | $(_color M "-cover") <$(_color B "file")>}
+			        $(_color M "convert:") $(_color M "-format") {$(_color M "mp3")|$(_color M "m4a")|$(_color M "wav16")|$(_color M "wav24")} [$(_color M "-outputdir") <$(_color B "directory")>]
+		HELP
+
+		echo
+
+		return 0
+	}
+
+	shift
+
+	local -a args=("$@")
+	local file_index="${args[(Ie)-file]}"
+	local -a files
+
+	if (( file_index )); then
+		local file="${args[file_index+1]}"
+
+		args[file_index,file_index+1]=()
+
+		[[ -z "$file" ]] && {
+			_error "No file specified for $(_color M "-file") option."
+			echo
+
+			return 1
+		}
+
+		[[ -f "$file" ]] || {
+			_error "File not found: $(_color M "$file")"
+			echo
+
+			return 1
+		}
+
+		[[ "${file:l}" != *.flac ]] && {
+			_error "File is not in FLAC format: $(_color M "$file")"
+			echo
+
+			return 1
+		}
+
+		files=("$file")
+	else
+		files=(**/*.flac(.N))
+
+		(( $#files )) || {
+			_error "No FLAC files found."
+			echo
+
+			return 1
+		}
+	fi
+
+	local current_file
+	local output
+	local -a flac_args
+	local remove
+
+	case "$cmd" in
+		info)
+			local file_info
+
+			file_info=$(
+				for current_file in "${files[@]}"; do
+					_heading "$current_file"
+					echo
+
+					output=$(flac -tw -- "$current_file" 2>&1) || {
+						print -r -- "${output:-(No error output from command(s): $(_color M "flac"))}"
+
+						exit 1
+					}
+
+					print -r -- "$output"
+					echo
+
+					output=$(metaflac --list -- "$current_file" 2>&1) || {
+						echo
+						print -r -- "${output:-(No error output from command(s): $(_color M "metaflac"))}"
+
+						exit 1
+					}
+
+					print -r -- "$output"
+					echo
+					echo
+				done 2>&1 | perl -p0 -e "
+					s/\n?^flac\s+\d+\.\d+\.\d+[\s\S]+?\n\n//gm;
+					s/data:[\s\S]+?(?=\n^[\S\n])/data: [DATA]/gm;
+					s/LYRICS=[\s\S]+?(?=\n^[^\S\n])/LYRICS=[LYRICS]/gm;
+				" 2>&1
+			) || {
+				echo
+				print -r -- "$file_info"
+				echo
+				_error "Failed to retrieve FLAC information."
+				echo
+				echo
+
+				return 1
+			}
+
+			echo
+			print -r -- "$file_info"
+			echo
+			;;
+
+		edit)
+			local cover
+
+			while (( $#args )); do
+				case "${args[1]}" in
+					-title)
+						flac_args+=(
+							--remove-tag=TITLE
+							--set-tag="TITLE=${args[2]}"
+						)
+						;;
+
+					-artist)
+						flac_args+=(
+							--remove-tag=ARTIST
+							--remove-tag=ALBUMARTIST
+							--set-tag="ARTIST=${args[2]}"
+							--set-tag="ALBUMARTIST=${args[2]}"
+						)
+						;;
+
+					-album)
+						flac_args+=(
+							--remove-tag=ALBUM
+							--set-tag="ALBUM=${args[2]}"
+						)
+						;;
+
+					-date)
+						flac_args+=(
+							--remove-tag=DATE
+							--set-tag="DATE=${args[2]}"
+						)
+						;;
+
+					-trackno)
+						flac_args+=(
+							--remove-tag=TRACKNUMBER
+							--set-tag="TRACKNUMBER=${args[2]}"
+						)
+						;;
+
+					-cover)
+						cover="${args[2]}"
+						;;
+
+					*)
+						_error "Invalid option: $(_color M "${args[1]}")"
+						echo
+
+						return 1
+						;;
+				esac
+
+				[[ -z "${args[2]}" ]] && {
+					_error "Option $(_color M "${args[1]}") requires a value."
+					echo
+
+					return 1
+				}
+
+				[[ "${args[2]}" == -* ]] && {
+					_error "Option $(_color M "${args[1]}") requires a value but got another option: $(_color M "${args[2]}")"
+					echo
+
+					return 1
+				}
+
+				shift 2 args
+			done
+
+			[[ -z "$cover" || -f "$cover" ]] || {
+				_error "Cover file not found: $(_color M "$cover")"
+				echo
+
+				return 1
+			}
+
+			(( $#flac_args )) || [[ -n "$cover" ]] || {
+				_error "No changes requested."
+				echo
+
+				return 1
+			}
+
+			local total_steps=4
+
+			(( $#flac_args )) && (( total_steps++ ))
+			[[ -n "$cover" ]] && (( total_steps+=2 ))
+
+			local step_count
+			local temp
+			local copy
+			local tags
+			local move
+
+			for current_file in "${files[@]}"; do
+				step_count=1
+				echo
+				_heading "$current_file"
+				echo
+
+				temp=$(mktemp -- "$current_file.tmp.XXXXXX" 2>&1) || {
+					print -r -- "${temp:-(No error output from command(s): $(_color M "mktemp"))}"
+					echo
+					_error "Failed to create temporary file for file: $(_color M "$current_file")"
+					echo
+
+					continue
+				}
+
+				print -r -- "$(_color B "($step_count/$total_steps):") Temporary file created: $(_color M "$temp")"
+				(( step_count++ ))
+				echo
+
+				copy=$(cp -p -- "$current_file" "$temp" 2>&1) || {
+					echo
+					print -r -- "${copy:-(No error output from command(s): $(_color M "cp"))}"
+					echo
+					_error "Failed to copy data from file $(_color M "$current_file") to temporary file: $(_color M "$temp")"
+
+					remove=$(rm -f -- "$temp" 2>&1) || {
+						echo
+						echo
+						print -r -- "${remove:-(No error output from command(s): $(_color M "rm"))}"
+						echo
+						_error "Failed to remove temporary file: $(_color M "$temp")"
+					}
+
+					echo
+
+					continue
+				}
+
+				print -r -- "$(_color B "($step_count/$total_steps):") Copied data from file $(_color M "$current_file") to temporary file: $(_color M "$temp")"
+				(( step_count++ ))
+
+				(( $#flac_args )) && {
+					echo
+
+					output=$(metaflac "${flac_args[@]}" -- "$temp" 2>&1) || {
+						echo
+						print -r -- "${output:-(No error output from command(s): $(_color M "metaflac"))}"
+						echo
+						_error "Failed to update tags for temporary file: $(_color M "$temp")"
+
+						remove=$(rm -f -- "$temp" 2>&1) || {
+							echo
+							echo
+							print -r -- "${remove:-(No error output from command(s): $(_color M "rm"))}"
+							echo
+							_error "Failed to remove temporary file: $(_color M "$temp")"
+						}
+
+						echo
+
+						continue
+					}
+
+					if tags=$(
+						printf "%s\n" "${flac_args[@]}" | perl -n -e '
+							if (/^--set-tag=([^=]+)=(.*)$/) {
+								print ", " if $seen++;
+								print "$1: \"$2\"";
+							}
+						'
+					); then
+						tags=$(_color M "$tags")
+					else
+						tags=$(_color Y "(unknown)")
+					fi
+
+					print -r -- "$(_color B "($step_count/$total_steps):") Updated tags [$tags] for temporary file: $(_color M "$temp")"
+					(( step_count++ ))
+				}
+
+				[[ -n "$cover" ]] && {
+					echo
+
+					output=$(metaflac --remove --block-type=PICTURE -- "$temp" 2>&1) || {
+						echo
+						print -r -- "${output:-(No error output from command(s): $(_color M "metaflac"))}"
+						echo
+						_error "Failed to remove existing cover from temporary file: $(_color M "$temp")"
+
+						remove=$(rm -f -- "$temp" 2>&1) || {
+							echo
+							echo
+							print -r -- "${remove:-(No error output from command(s): $(_color M "rm"))}"
+							echo
+							_error "Failed to remove temporary file: $(_color M "$temp")"
+						}
+
+						echo
+
+						continue
+					}
+
+					print -r -- "$(_color B "($step_count/$total_steps):") Removed existing cover (if any) from temporary file: $(_color M "$temp")"
+					(( step_count++ ))
+					echo
+
+					output=$(metaflac --import-picture-from="$cover" -- "$temp" 2>&1) || {
+						echo
+						print -r -- "${output:-(No error output from command(s): $(_color M "metaflac"))}"
+						echo
+						_error "Failed to add cover $(_color M "$cover") to temporary file: $(_color M "$temp")"
+
+						remove=$(rm -f -- "$temp" 2>&1) || {
+							echo
+							echo
+							print -r -- "${remove:-(No error output from command(s): $(_color M "rm"))}"
+							echo
+							_error "Failed to remove temporary file: $(_color M "$temp")"
+						}
+
+						echo
+
+						continue
+					}
+
+					print -r -- "$(_color B "($step_count/$total_steps):") Added cover $(_color M "$cover") to temporary file: $(_color M "$temp")"
+					(( step_count++ ))
+				}
+
+				echo
+
+				output=$(metaflac --remove --block-type=PADDING --dont-use-padding -- "$temp" 2>&1) || {
+					echo
+					print -r -- "${output:-(No error output from command(s): $(_color M "metaflac"))}"
+					echo
+					_error "Failed to remove padding from temporary file: $(_color M "$temp")"
+
+					remove=$(rm -f -- "$temp" 2>&1) || {
+						echo
+						echo
+						print -r -- "${remove:-(No error output from command(s): $(_color M "rm"))}"
+						echo
+						_error "Failed to remove temporary file: $(_color M "$temp")"
+					}
+
+					echo
+
+					continue
+				}
+
+				print -r -- "$(_color B "($step_count/$total_steps):") Removed padding (if any) from temporary file: $(_color M "$temp")"
+				(( step_count++ ))
+				echo
+
+				move=$(mv -f -- "$temp" "$current_file" 2>&1) || {
+					echo
+					print -r -- "${move:-(No error output from command(s): $(_color M "mv"))}"
+					echo
+					_error "Failed to replace original file $(_color M "$current_file") with updated temporary file: $(_color M "$temp")"
+
+					remove=$(rm -f -- "$temp" 2>&1) || {
+						echo
+						echo
+						print -r -- "${remove:-(No error output from command(s): $(_color M "rm"))}"
+						echo
+						_error "Failed to remove temporary file: $(_color M "$temp")"
+					}
+
+					echo
+
+					continue
+				}
+
+				print -r -- "$(_color B "($step_count/$total_steps):") Replaced original file $(_color M "$current_file") with updated temporary file: $(_color M "$temp")"
+				echo
+				_success "Updated file: $(_color M "$current_file")"
+				echo
+			done
+			;;
+
+		convert)
+			local format
+			local output_dir
+
+			while (( $#args )); do
+				case "${args[1]}" in
+					-format)
+						format="${args[2]}"
+						;;
+
+					-outputdir)
+						output_dir="${args[2]%/}/"
+						;;
+
+					*)
+						_error "Invalid option: $(_color M "${args[1]}")"
+						echo
+
+						return 1
+						;;
+				esac
+
+				[[ -z "${args[2]}" ]] && {
+					_error "Option $(_color M "${args[1]}") requires a value."
+					echo
+
+					return 1
+				}
+
+				[[ "${args[2]}" == -* ]] && {
+					_error "Option $(_color M "${args[1]}") requires a value but got another option: $(_color M "${args[2]}")"
+					echo
+
+					return 1
+				}
+
+				shift 2 args
+			done
+
+			[[ -z "$format" ]] && {
+				_error "No format specified."
+				echo
+
+				return 1
+			}
+
+			[[ -z "$output_dir" || -d "$output_dir" ]] || {
+				_error "Output directory not found: $(_color M "$output_dir")"
+				echo
+
+				return 1
+			}
+
+			case "$format" in
+				mp3)
+					flac_args=(
+						-c:a libmp3lame
+						-c:v copy
+						-b:a 320k
+						-map "0:v?"
+					)
+					;;
+
+				m4a)
+					flac_args=(
+						-c:a aac_at
+						-c:v copy
+						-b:a 320k
+						-map "0:v?"
+					)
+					;;
+
+				wav16)
+					flac_args=(-c:a pcm_s16le)
+					;;
+
+				wav24)
+					flac_args=(-c:a pcm_s24le)
+					;;
+
+				*)
+					_error "Invalid audio format: $(_color M "$format")"
+					echo
+
+					return 1
+					;;
+			esac
+
+			flac_args+=(
+				-map 0:a
+				-map_metadata 0
+			)
+
+			local output_file
+
+			for current_file in "${files[@]}"; do
+				echo
+				_heading "$current_file"
+				echo
+				output_file="$output_dir${current_file:t:r}.${format[1,3]}"
+
+				[[ -f "$output_file" ]] && {
+					_warning "Output file $(_color M "$output_file") already exists. Skipped conversion."
+					echo
+
+					continue
+				}
+
+				output=$(ffmpeg -i "$current_file" -hide_banner "${flac_args[@]}" -- "$output_file" 2>&1) || {
+					print -r -- "${output:-(No error output from command(s): $(_color M "ffmpeg"))}"
+					echo
+					_error "Failed to convert file: $(_color M "$current_file")"
+
+					remove=$(rm -f -- "$output_file" 2>&1) || {
+						echo
+						echo
+						print -r -- "${remove:-(No error output from command(s): $(_color M "rm"))}"
+						echo
+						_error "Failed to remove incomplete output file: $(_color M "$output_file")"
+					}
+
+					echo
+
+					continue
+				}
+
+				print -r -- "$output"
+				echo
+				_success "Converted file $(_color M "$current_file") to $(_color M "$format") format as: $(_color M "$output_file")"
+				echo
+			done
+			;;
+	esac
+
+	echo
 }
 
 _vscode_open_all() {
-	find . -type d \
-		\( \
-			-iname "node_modules" -o \
-			-iname "vendor" \
-		\) \
-		-prune -o -type f \
-		\( \
-			-iname "*.cjs" -o \
-			-iname "*.conf" -o \
-			-iname "*.css" -o \
-			-iname "*.html" -o \
-			-iname "*.js" -o \
-			-iname "*.json" -o \
-			-iname "*.md" -o \
-			-iname "*.mjs" -o \
-			-iname "*.php" -o \
-			-iname "*.txt" -o \
-			-iname "*.xml" \
-		\) \
-		-exec open -a "Visual Studio Code" {} \;
-}
+	setopt local_options extended_glob no_case_glob
 
-_vscode_compare_defaults() {
-	local file="$1"
-	local settings="/Users/kylehorkley/Library/Application Support/Code/User/settings.json"
-	[[ -n "$file" ]] || {
-		echo "No defaults file specified."
+	echo
+
+	local dir="${1:-.}"
+
+	[[ -d "$dir" ]] || {
+		_error "Directory not found: $(_color M "$dir")"
 		echo
+
 		return 1
 	}
-	[[ -f "$file" ]] || {
-		echo "File not found: \"$file\""
+
+	local file
+	local output
+	local failure_count
+	local success_count
+
+	for file in "$dir"/(^(node_modules|vendor)/)#(.bash_aliases|zshrc|*.(cjs|conf|css|html|js|json|jsonc|md|mjs|php|txt|xml|yml))(.DN); do
+		output=$(open -a "Visual Studio Code" -- "$file" 2>&1) || {
+			echo
+			print -r -- "${output:-(No error output from command(s): $(_color M "open"))}"
+			echo
+			_error "Failed to open file: $(_color M "$file")"
+			echo
+			(( failure_count++ ))
+
+			continue
+		}
+
+		(( success_count++ ))
+	done
+
+	(( success_count || failure_count )) || {
+		_error "No applicable files found in directory: $(_color M "$dir")"
 		echo
+
 		return 1
 	}
-	jq -Ss '
-		def prune($keep):
-			if (. | type) == "object" and ($keep | type) == "object" then
-				with_entries(
-					.key as $key | select($keep | has($key)) | .value |= prune($keep[$key])
-				)
-			else .
-			end;
-		.[0] as $defaults | .[1] as $settings | $defaults | prune($settings)
-	' "$file" "$settings" 2>&1
-}
 
-_system_prefs() {
-	local lastcmd="_prefs_clean"
-	[[ "$1" == "-noclean" ]] && lastcmd="cat"
-	sudo find \
-		"/Library/LaunchAgents" \
-		"/Library/LaunchDaemons" \
-		"/Library/Managed Preferences" \
-		"/Library/Preferences" \
-		-iname "*.plist" -print | sort | while IFS= read -r file; do
-			echo "===== $file ====="
-			sudo plutil -p "$file"
-			echo
-		done | $lastcmd
-}
+	local -a status_words=("files" "file")
+	local failure_word="${status_words[(failure_count == 1) + 1]}"
+	local success_word="${status_words[(success_count == 1) + 1]}"
 
-_user_prefs() {
-	local lastcmd="_prefs_clean"
-	[[ "$1" == "-noclean" ]] && lastcmd="cat"
-	sudo find \
-		"/Users/kylehorkley/Library/LaunchAgents" \
-		"/Users/kylehorkley/Library/Preferences" \
-		"/Users/kylehorkley/Library/SyncedPreferences" \
-		-iname "*.plist" -print | sort | while IFS= read -r file; do
-			echo "===== $file ====="
-			sudo plutil -p "$file"
-			echo
-		done | $lastcmd
-}
+	(( failure_count )) && {
+		echo
+		(( success_count )) && _warning "Failed to open $failure_count $failure_word. $success_count $success_word opened successfully." || _error "Failed to open $failure_count $failure_word."
+		echo
+		echo
 
-_app_prefs() {
-	local lastcmd="_prefs_clean"
-	[[ "$1" == "-noclean" ]] && lastcmd="cat"
-	sudo find \
-		"/Library/Application Support" \
-		"/Users/kylehorkley/Library/Application Support" \
-		"/Users/kylehorkley/Library/Containers" \
-		"/Users/kylehorkley/Library/Daemon Containers" \
-		"/Users/kylehorkley/Library/Group Containers" \
-		-iname "*.plist" \
-		! -iname "com.apple.security*.plist" \
-		\( \
-			-path "/Library/Application Support/*" -o \
-			-path "/Users/kylehorkley/Library/Application Support/*" -o \
-			-path "/Users/kylehorkley/Library/Containers/*/Library/Preferences/*" -o \
-			-path "/Users/kylehorkley/Library/Daemon Containers/*/Library/Preferences/*" -o \
-			-path "/Users/kylehorkley/Library/Group Containers/*/Library/Preferences/*" \
-		\) \
-		-print | sort | while IFS= read -r file; do
-			echo "===== $file ====="
-			sudo plutil -p "$file"
-			echo
-		done | $lastcmd
-}
+		return 1
+	}
 
-_instagram_format() {
-	mv following.json following.txt
-	mv followers_1.json followers.txt
-	find . -type f \
-		\( \
-			-iname "following.txt" -o \
-			-iname "followers.txt" \
-		\) \
-		-exec zsh -c '
-			perl -p0i -e "
-				s/^(?:(?!\s*\"(?:title|value)\b\": \"[^\"]).*\n?|\s*\"(?:title|value)\b\": \"(.+)\",)/\${1}/gm;
-			" "$1"
-			sort -f -o "$1" "$1"
-			perl -p0i -e "
-				s/\n\z//gm;
-			" "$1"
-		' zsh {} \;
+	_success "Opened $success_count $success_word in Visual Studio Code."
+	echo
 }
