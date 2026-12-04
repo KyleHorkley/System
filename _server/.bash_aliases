@@ -188,12 +188,14 @@ _verify_system() {
 	local mode="$1"
 
 	[[ -n "$mode" ]] && case "$mode" in
-		-detailed|-verbose)
+		-detailed|-verbose|-d|-v)
 			mode="${mode#-}"
+			[[ "$mode" == "d" ]] && mode="detailed"
+			[[ "$mode" == "v" ]] && mode="verbose"
 			;;
 
 		help)
-			echo "Usage: $(_color M "_verify_system") [$(_color M "-detailed")|$(_color M "-verbose")]"
+			echo "Usage: $(_color M "_verify_system") [{$(_color M "-detailed")|$(_color M "-d")} | {$(_color M "-verbose")|$(_color M "-v")}]"
 			echo
 
 			return 0

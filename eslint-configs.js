@@ -19,6 +19,7 @@ export default {
 		"no-inline-comments": "off",
 		"no-loop-func": "off",
 		"no-magic-numbers": "off",
+		"no-nested-ternary": "off",
 		"no-plusplus": "off",
 		"no-ternary": "off",
 		"no-unneeded-ternary": ["error", { defaultAssignment: false }],
@@ -410,18 +411,6 @@ export default {
 		"stylistic/object-curly-spacing": ["error", "always", { emptyObjects: "never" }]
 	}),
 
-	/* TEMPORARY */
-	exceptions: [
-		"stylistic/array-bracket-newline",
-		"stylistic/array-bracket-spacing",
-		"stylistic/array-element-newline",
-		"stylistic/function-call-argument-newline",
-		"stylistic/function-paren-newline",
-		"stylistic/object-curly-newline",
-		"stylistic/object-curly-spacing",
-		"stylistic/object-property-newline"
-	],
-
 	/* Configs */
 	getConfigs: (buildRuleset) => [
 		/* Configs - JavaScript & HTML */
@@ -708,7 +697,6 @@ export default {
 		"no-multi-assign",
 		"no-multi-str",
 		"no-negated-condition",
-		"no-nested-ternary",
 		"no-new-func",
 		"no-new-native-nonconstructor",
 		"no-new-wrappers",
@@ -1337,7 +1325,23 @@ export default {
 		"markdown/no-space-in-emphasis",
 		"markdown/no-unused-definitions",
 		"markdown/require-alt-text",
-		"markdown/table-column-count"
+		"markdown/table-column-count",
+
+		/* TEMPORARY */
+		"stylistic/array-bracket-spacing",
+		"stylistic/object-property-newline"
+	],
+
+	/* Exceptions */
+	exceptions: [
+		"stylistic/array-bracket-newline",
+		"stylistic/array-bracket-spacing",
+		"stylistic/array-element-newline",
+		"stylistic/function-call-argument-newline",
+		"stylistic/function-paren-newline",
+		"stylistic/object-curly-newline",
+		"stylistic/object-curly-spacing",
+		"stylistic/object-property-newline"
 	],
 
 	/* Deprecated */

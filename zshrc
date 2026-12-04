@@ -181,6 +181,8 @@ _op() {
 }
 
 _composer() {
+	setopt local_options extended_glob
+
 	echo
 
 	local cmd="$1"
@@ -197,7 +199,7 @@ _composer() {
 			local dir
 			local -a dirs
 
-			for dir in */(N); do
+			for dir in ./ */(N); do
 				[[ -f "${dir}composer.json" ]] && dirs+=("$dir")
 			done
 
@@ -208,7 +210,20 @@ _composer() {
 				return 1
 			}
 
+			local up_to_date_message
+			local update_message
+
+			if [[ "$cmd" == "outdated" ]]; then
+				up_to_date_message="Everything up to date"
+				update_message="[^[:space:]]##[[:blank:]]##<->.<->.<->[[:blank:]]##[~!][[:blank:]]##<->.<->.<->"
+			elif [[ "$cmd" == "update" ]]; then
+				up_to_date_message="Nothing to install, update or remove"
+				update_message="(v|)<->.<->.<->[[:blank:]]##=>[[:blank:]]##(v|)<->.<->.<->"
+			fi
+
 			local output
+			local MATCH MBEGIN MEND
+			local status_message
 
 			for dir in "${dirs[@]}"; do
 				echo
@@ -225,8 +240,26 @@ _composer() {
 					return 1
 				}
 
+				if [[ "$cmd" == "outdated" ]]; then
+					output="${output//$up_to_date_message/$(_color G "Everything is up to date.")}"
+					output="${output//(#m)${~update_message}/$(_color Y "$MATCH")}"
+				elif [[ "$cmd" == "update" ]]; then
+					if [[ "$output" == *${~update_message}* ]]; then
+						status_message="$(_color G "Updates applied successfully.")"
+					elif [[ "$output" == *"$up_to_date_message"* ]]; then
+						status_message="$(_color Y "No updates available.")"
+					fi
+				fi
+
 				print -r -- "${output#$'\n'}"
+
+				[[ -n "$status_message" ]] && {
+					echo
+					echo "$status_message"
+				}
+
 				echo
+				[[ "$cmd" == "update" ]] && status_message=""
 			done
 			;;
 
@@ -255,7 +288,7 @@ _audio_info() {
 
 	if [[ -n "$option" ]]; then
 		case "$option" in
-			-file)
+			-file|-f)
 				local file="$2"
 
 				[[ -z "$file" ]] && {
@@ -276,7 +309,7 @@ _audio_info() {
 				;;
 
 			help)
-				echo "Usage: $(_color M "_audio_info") [$(_color M "-file") <$(_color B "file")>]"
+				echo "Usage: $(_color M "_audio_info") [{$(_color M "-file")|$(_color M "-f")} <$(_color B "file")>]"
 				echo
 
 				return 0
@@ -351,11 +384,11 @@ _flac() {
 
 	[[ "$cmd" == "help" ]] && {
 		cat <<-HELP
-			Usage: $(_color M "_flac") {$(_color M "info")|$(_color M "edit")|$(_color M "convert")} [$(_color B "options")]
-			    [$(_color B "options")]: [$(_color M "-file") <$(_color B "file")>]
-			        $(_color M "edit:") <$(_color B "edit_option")> [$(_color B "edit_option")...]
-			            $(_color B "edit_option:") {{$(_color M "-title")|$(_color M "-artist")|$(_color M "-album")|$(_color M "-date")|$(_color M "-trackno")} <$(_color B "value")> | $(_color M "-cover") <$(_color B "file")>}
-			        $(_color M "convert:") $(_color M "-format") {$(_color M "mp3")|$(_color M "m4a")|$(_color M "wav16")|$(_color M "wav24")} [$(_color M "-outputdir") <$(_color B "directory")>]
+			Usage: $(_color M "_flac") {$(_color M "info")|$(_color M "edit")|$(_color M "convert")} [<$(_color B "options")>]
+			    <$(_color B "options")>: [$(_color M "-file") <$(_color B "file")>]
+			        $(_color M "edit"): <$(_color B "edit_option")> [<$(_color B "edit_option")> ...]
+			            <$(_color B "edit_option")>: {{$(_color M "-title")|$(_color M "-artist")|$(_color M "-album")|$(_color M "-date")|$(_color M "-trackno")} <$(_color B "value")> | $(_color M "-cover") <$(_color B "file")>}
+			        $(_color M "convert"): $(_color M "-format") {$(_color M "mp3")|$(_color M "m4a")|$(_color M "wav16")|$(_color M "wav24")} [{$(_color M "-outputdir")|$(_color M "-o")} <$(_color B "directory")>]
 		HELP
 
 		echo
@@ -747,7 +780,7 @@ _flac() {
 						format="${args[2]}"
 						;;
 
-					-outputdir)
+					-outputdir|-o)
 						output_dir="${args[2]%/}/"
 						;;
 

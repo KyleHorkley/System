@@ -46,7 +46,8 @@ const sources = {
 };
 
 const sourcesEntries = Object.entries(sources);
-const errors = {};
+const mainRuleFullNames = configs.mainRules.map(([ruleFullName]) => ruleFullName);
+const errors = Object.create(null);
 const appliedMainRuleFullNames = new Set();
 
 function buildRuleset(language) {
@@ -56,19 +57,18 @@ function buildRuleset(language) {
 	for (const [sourceName, source] of sourcesEntries) {
 		for (const [ruleName, rule] of Object.entries(source.plugin.rules)) {
 			const ruleFullName = sourceName ? `${sourceName}/${ruleName}` : ruleName;
+			const isException = configs.exceptions.includes(ruleFullName);
 			const isListedDeprecated = configs.deprecated.includes(ruleFullName);
 
-			if (!isListedDeprecated && !rule.meta.deprecated && (rule.meta.languages?.some((supportedLanguage) => supportedLanguage === "*" || supportedLanguage === fullLanguage || (supportedLanguage.endsWith("/*") && fullLanguage.startsWith(supportedLanguage.slice(0, -1)))) ?? language === source.defaultLanguage)) {
+			if (((isException && (mainRuleFullNames.includes(ruleFullName) || configs.usesDefaultConfig.includes(ruleFullName))) || (!isListedDeprecated && !rule.meta.deprecated)) && (rule.meta.languages?.some((supportedLanguage) => supportedLanguage === "*" || supportedLanguage === fullLanguage || (supportedLanguage.endsWith("/*") && fullLanguage.startsWith(supportedLanguage.slice(0, -1)))) ?? language === source.defaultLanguage)) {
 				rules[ruleFullName] = "error";
 			}
 
-			// else if (!isListedDeprecated && rule.meta.deprecated) {
-			else if (!isListedDeprecated && rule.meta.deprecated && !configs.exceptions.includes(ruleFullName)) {
+			else if (!isException && !isListedDeprecated && rule.meta.deprecated) {
 				(errors[ruleFullName] ??= new Set()).add("Rule is deprecated but not listed as such.");
 			}
 
-			// else if (isListedDeprecated && !rule.meta.deprecated) {
-			else if (isListedDeprecated && !rule.meta.deprecated && !configs.exceptions.includes(ruleFullName)) {
+			else if (!isException && isListedDeprecated && !rule.meta.deprecated) {
 				(errors[ruleFullName] ??= new Set()).add("Rule is wrongfully listed as deprecated.");
 			}
 		}
@@ -85,36 +85,42 @@ function buildRuleset(language) {
 }
 
 function getConfigs() {
-	const mainRuleFullNames = configs.mainRules.map(([ruleFullName]) => ruleFullName);
 	const configsArray = configs.getConfigs(buildRuleset);
 	const combinedRuleFullNames = new Set(Iterator.concat(mainRuleFullNames, configsArray.flatMap((config) => Object.keys(config.rules ?? {})), configs.usesDefaultConfig));
 
-	for (const ruleFullName of new Set(Iterator.concat(combinedRuleFullNames, sourcesEntries.flatMap(([sourceName, source]) => Object.keys(source.plugin.rules).map((ruleName) => sourceName ? `${sourceName}/${ruleName}` : ruleName)), configs.deprecated))) {
+	for (const ruleFullName of new Set(Iterator.concat(combinedRuleFullNames, sourcesEntries.flatMap(([sourceName, source]) => Object.keys(source.plugin.rules).map((ruleName) => sourceName ? `${sourceName}/${ruleName}` : ruleName)), configs.exceptions, configs.deprecated))) {
 		const [ruleName, sourceName = ""] = ruleFullName.split("/").reverse();
 		const source = sources[sourceName];
 
 		if (Object.hasOwn(source?.plugin.rules ?? {}, ruleName)) {
+			const isException = configs.exceptions.includes(ruleFullName);
 			const isListedDeprecated = configs.deprecated.includes(ruleFullName);
+			const isInCombinedRuleFullNames = combinedRuleFullNames.has(ruleFullName);
 			const isDeprecated = source.plugin.rules[ruleName].meta.deprecated;
 
-			// if (isListedDeprecated && combinedRuleFullNames.has(ruleFullName)) {
-			if (isListedDeprecated && combinedRuleFullNames.has(ruleFullName) && !configs.exceptions.includes(ruleFullName)) {
+			if (isException) {
+				isListedDeprecated && (errors[ruleFullName] ??= new Set()).add("Rule is listed in exceptions but listed as deprecated.");
+				isInCombinedRuleFullNames || (errors[ruleFullName] ??= new Set()).add("Rule is listed in exceptions but is not configured.");
+				isDeprecated || (errors[ruleFullName] ??= new Set()).add("Rule is listed in exceptions but is not deprecated.");
+			}
+
+			else if (isListedDeprecated && isInCombinedRuleFullNames) {
 				(errors[ruleFullName] ??= new Set()).add("Rule is configured but listed as deprecated.");
-				isDeprecated && errors[ruleFullName].add("Rule is configured but deprecated.");
+				isDeprecated && errors[ruleFullName].add("Rule is configured but is deprecated.");
 			}
 
 			const isInMainRules = mainRuleFullNames.includes(ruleFullName);
 			const usesDefaultConfig = configs.usesDefaultConfig.includes(ruleFullName);
 
-			if (!isListedDeprecated && !isDeprecated && !isInMainRules && !usesDefaultConfig) {
-				(errors[ruleFullName] ??= new Set()).add("Rule is not configured in main rules or in default configs list.");
+			if (!isInMainRules && !usesDefaultConfig && !isException && !isListedDeprecated && !isDeprecated) {
+				(errors[ruleFullName] ??= new Set()).add("Rule is not configured in main rules or listed in default configs list.");
 			}
 
 			else if (isInMainRules && usesDefaultConfig) {
-				(errors[ruleFullName] ??= new Set()).add("Rule is configured in both main rules and in default configs list.");
+				(errors[ruleFullName] ??= new Set()).add("Rule is configured in main rules and listed in default configs list.");
 			}
 
-			if (isInMainRules && !isListedDeprecated && !isDeprecated && !appliedMainRuleFullNames.has(ruleFullName)) {
+			if (isInMainRules && (isException || (!isListedDeprecated && !isDeprecated)) && !appliedMainRuleFullNames.has(ruleFullName)) {
 				(errors[ruleFullName] ??= new Set()).add("Rule does not apply to any configured language.");
 			}
 		}
