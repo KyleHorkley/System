@@ -146,6 +146,7 @@ export default {
 		"unicorn/logical-assignment-operators": ["error", "always", { enforceForIfStatements: true }],
 		"unicorn/max-nested-calls": "off",
 		"unicorn/name-replacements": "off",
+		"unicorn/no-adjacent-block-comments": "off",
 		"unicorn/no-array-callback-reference": "off",
 		"unicorn/no-array-reverse": "off",
 		"unicorn/no-break-in-nested-loop": "off",
@@ -154,6 +155,7 @@ export default {
 		"unicorn/no-immediate-mutation": ["error", { checkConditionals: true }],
 		"unicorn/no-invalid-argument-count": "off",
 		"unicorn/no-keyword-prefix": "off",
+		"unicorn/no-magic-escape-sequences": "off",
 		"unicorn/no-null": "off",
 		"unicorn/no-return-array-push": "off",
 		"unicorn/no-top-level-assignment-in-function": "off",
@@ -163,6 +165,7 @@ export default {
 		"unicorn/no-unreadable-for-of-expression": "off",
 		"unicorn/no-unreadable-new-expression": "off",
 		"unicorn/no-unsafe-dom-html": "off",
+		"unicorn/no-useless-spread": ["error", { checkConditionalPushSpreads: true }],
 		"unicorn/numeric-separators-style": "off",
 		"unicorn/prefer-await": "off",
 		"unicorn/prefer-combined-guards": [
@@ -176,6 +179,7 @@ export default {
 		"unicorn/prefer-dom-node-html-methods": "off",
 		"unicorn/prefer-early-return": "off",
 		"unicorn/prefer-global-this": "off",
+		"unicorn/prefer-literal-ascii": "off",
 		"unicorn/prefer-minimal-ternary": [
 			"error",
 			{
@@ -183,6 +187,7 @@ export default {
 				checkVaryingBase: true
 			}
 		],
+		"unicorn/prefer-named-character-references": ["error", { checkStrings: true }],
 		"unicorn/prefer-number-coercion": "off",
 		"unicorn/prefer-observer-apis": "off",
 		"unicorn/prefer-options-parameter": ["error", { checkWithoutOptionsObject: true }],
@@ -211,6 +216,7 @@ export default {
 		"html/head-order": [
 			"error",
 			{
+				enforceMetaOrder: true,
 				ignores: [
 					{
 						tagPattern: "^link$",
@@ -355,6 +361,7 @@ export default {
 		"cssicorn/consistent-layer-order": ["error", { checkUndeclaredLayers: true }],
 		"cssicorn/consistent-property-order": "off",
 		"cssicorn/no-unknown-type-selectors": ["error", { checkCustomElements: true }],
+		"cssicorn/prefer-explicit-viewport-units": "off",
 		"cssicorn/prefer-nesting": "off",
 		"cssicorn/require-prefers-reduced-motion": "off",
 		"cssicorn/require-selector-scope": "off",
@@ -546,12 +553,30 @@ export default {
 		/* Configs - Emails (CSS) */
 		{
 			files: ["emails/**/*.css"],
-			rules: { "cssicorn/prefer-modern-syntax": "off" }
+			ignores: ["emails/style.css"],
+			rules: {
+				"cssicorn/prefer-media-feature-range-syntax": "off",
+				"cssicorn/prefer-modern-syntax": "off"
+			}
+		},
+
+		/* Configs - VS Code Untitled Files */
+		{
+			files: ["test.{js,mjs,cjs,jsx,html}", "__placeholder__.js"],
+			rules: {
+				/* Configs - VS Code Untitled Files - JavaScript */
+				"no-unused-vars": "off",
+				"strict": "off",
+
+				/* Configs - VS Code Untitled Files - JavaScript (Unicorn) */
+				"unicorn/no-empty-file": "off",
+				"unicorn/prefer-module": "off"
+			}
 		},
 
 		/* Configs - Testing */
 		{
-			files: ["_home/resources/testing.js"],
+			files: ["Resources/testing.js"],
 			rules: {
 				/* Configs - Testing - JavaScript */
 				"no-alert": "off",
@@ -586,26 +611,6 @@ export default {
 				/* Configs - System - JavaScript (Unicorn) */
 				"unicorn/key-name-casing": "off"
 			}
-		},
-
-		/* Configs - Bookmarks */
-		{
-			files: ["Bookmarks.html"],
-			rules: {
-				"html/indent": "off",
-				"html/lowercase": "off",
-				"html/no-skip-heading-levels": "off",
-				"html/require-closing-tags": "off",
-				"html/require-lang": "off",
-				"html/sort-attrs": "off"
-			}
-		},
-
-		/* Configs - Visual Studio Code */
-		{
-			files: ["**/.vscode/**/*.json"],
-			language: "json/jsonc",
-			rules: buildRuleset("json/jsonc")
 		}
 	],
 
@@ -911,6 +916,7 @@ export default {
 		"unicorn/no-blob-to-file",
 		"unicorn/no-boolean-sort-comparator",
 		"unicorn/no-canvas-to-image",
+		"unicorn/no-caught-error-message-rewrite",
 		"unicorn/no-chained-comparison",
 		"unicorn/no-collection-bracket-access",
 		"unicorn/no-computed-property-existence-check",
@@ -990,6 +996,7 @@ export default {
 		"unicorn/no-this-assignment",
 		"unicorn/no-this-outside-of-class",
 		"unicorn/no-transition-all",
+		"unicorn/no-two-element-array-literal-loop",
 		"unicorn/no-typeof-undefined",
 		"unicorn/no-uncalled-method",
 		"unicorn/no-undeclared-class-members",
@@ -1036,7 +1043,6 @@ export default {
 		"unicorn/no-useless-re-export",
 		"unicorn/no-useless-recursion",
 		"unicorn/no-useless-set-construction",
-		"unicorn/no-useless-spread",
 		"unicorn/no-useless-switch-case",
 		"unicorn/no-useless-template-literals",
 		"unicorn/no-useless-undefined",
@@ -1101,10 +1107,10 @@ export default {
 		"unicorn/prefer-iterator-zip",
 		"unicorn/prefer-json-import",
 		"unicorn/prefer-keyboard-event-key",
-		"unicorn/prefer-literal-ascii",
 		"unicorn/prefer-location-assign",
 		"unicorn/prefer-logical-operator-over-ternary",
 		"unicorn/prefer-map-from-entries",
+		"unicorn/prefer-map-get",
 		"unicorn/prefer-math-abs",
 		"unicorn/prefer-math-constants",
 		"unicorn/prefer-math-min-max",
@@ -1147,6 +1153,7 @@ export default {
 		"unicorn/prefer-smaller-scope",
 		"unicorn/prefer-split-limit",
 		"unicorn/prefer-spread",
+		"unicorn/prefer-string-coercion",
 		"unicorn/prefer-string-match-all",
 		"unicorn/prefer-string-pad-start-end",
 		"unicorn/prefer-string-raw",
@@ -1288,7 +1295,6 @@ export default {
 		"cssicorn/prefer-clamp",
 		"cssicorn/prefer-current-color",
 		"cssicorn/prefer-existing-custom-properties",
-		"cssicorn/prefer-explicit-viewport-units",
 		"cssicorn/prefer-individual-transform-properties",
 		"cssicorn/prefer-light-dark",
 		"cssicorn/prefer-longhand-overrides",

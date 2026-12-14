@@ -405,6 +405,7 @@ _verify_system() {
 		["ss -H -ltn \"sport = :22\" | grep -Eo \"^LISTEN.+:22\""]="LISTEN*:22"
 		["ss -H -ltn \"sport = :443\" | grep -Eo \"^LISTEN.+:443\""]="LISTEN*:443"
 		["ss -H -ltn \"sport = :80\" | grep -Eo \"^LISTEN.+:80\""]="LISTEN*:80"
+		["sshd -T | grep -E \"^permitrootlogin\""]="permitrootlogin no"
 		["sshd -t"]="(exit status 0)"
 		["stat -c %F /run/php/php$php_version-fpm.sock"]="socket"
 		["systemctl is-active apache2"]="active"

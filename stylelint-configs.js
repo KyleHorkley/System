@@ -158,11 +158,22 @@ export default {
 
 	/* Overrides */
 	overrides: [
+		/* Overrides - Template */
 		{
-			files: ["../Websites/emails/**/*.css"],
+			files: ["../Websites/_template/**/*.css"],
+			rules: {
+				"@stylistic/block-closing-brace-empty-line-before": null,
+				"@stylistic/max-empty-lines": 2
+			}
+		},
+
+		/* Overrides - Emails */
+		{
+			files: ["../Websites/emails/**/!(style).css"],
 			rules: {
 				"alpha-value-notation": "number",
-				"color-function-notation": null
+				"color-function-notation": "legacy",
+				"media-feature-range-notation": "prefix"
 			}
 		}
 	],
